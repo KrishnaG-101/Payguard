@@ -1,0 +1,9 @@
+confluent-kafka[schemaregistry,json]>=2.6.0
+jsonschema>=4.20.0
+requests>=2.31.0
+python-dotenv>=1.0.0
+fastapi>=0.115.0
+uvicorn>=0.30.0
+streamlit>=1.40.0
+pandas>=2.2.0
+protobuf>=5.29.0

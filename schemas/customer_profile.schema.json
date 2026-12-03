@@ -1,0 +1,25 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "CustomerProfile",
+  "description": "Customer risk and lifetime value profile for PayGuard real-time enrichment",
+  "type": "object",
+  "properties": {
+    "customer_id": { "type": "string" },
+    "customer_name": { "type": "string" },
+    "tier": { "type": "string", "enum": ["STANDARD", "GOLD", "PLATINUM_VIP"] },
+    "home_country": { "type": "string" },
+    "avg_spend": { "type": "number" },
+    "lifetime_value": { "type": "number" },
+    "prior_chargebacks": { "type": "integer" }
+  },
+  "required": [
+    "customer_id",
+    "customer_name",
+    "tier",
+    "home_country",
+    "avg_spend",
+    "lifetime_value",
+    "prior_chargebacks"
+  ],
+  "additionalProperties": false
+}
