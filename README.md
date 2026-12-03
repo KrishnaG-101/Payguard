@@ -141,6 +141,40 @@ Open [http://127.0.0.1:8501](http://127.0.0.1:8501).
 
 ---
 
+## Screenshots
+
+### Live Operations Dashboards (Powered by Confluent Lightning Tables)
+
+**Streamlit Dashboard (`dashboard.py`)**
+![PayGuard Streamlit Dashboard](assets/dashboard-streamlit.png)
+
+**FastAPI War Room (`app.py`)**
+![PayGuard FastAPI Dashboard](assets/dashboard-fastapi.png)
+
+### Confluent Cloud Stream Lineage & Data Products
+
+**End-to-End Stream Lineage (`transactions` → `tx_anomalies` → `fraud_decisions`)**
+![Confluent Stream Lineage Full](assets/stream-lineage-full.png)
+
+<details>
+<summary>View Stage-by-Stage Lineage & Topics Overview</summary>
+
+**Stage 1 — Ingestion & ML Anomaly Funnel (`transactions` → Flink)**
+![Stream Lineage Stage 1](assets/stream-lineage-stage1-ingestion.png)
+
+**Stage 2 — Anomaly Stream to Flink Streaming Agent (`tx_anomalies` → `fraud_decisions`)**
+![Stream Lineage Stage 2](assets/stream-lineage-stage2-agent.png)
+
+**Stage 3 — Streaming Agent Decisions & Downstream Consumer**
+![Stream Lineage Stage 3](assets/stream-lineage-stage3-decisions.png)
+
+**Confluent Cloud Topics / Data Products (`AWS us-east-1`)**
+![Confluent Topics Overview](assets/confluent-topics-overview.png)
+
+</details>
+
+---
+
 ## Real-Time Context Engine (MCP)
 Query any Lightning Table via natural language using Confluent's RTCE MCP server:
 ```text
