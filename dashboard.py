@@ -61,13 +61,44 @@ def query_lightning_table(sql: str) -> tuple[list[dict], float, str | None]:
         return [], latency_ms, f"HTTP {resp.status_code}: {resp.text[:300]}"
 
     body = resp.json()
+
+    if resp.status_code == 202:
+        poll_url = resp.headers.get("Location") or (
+            body.get("metadata", {}).get("self") if isinstance(body, dict) else None
+        )
+        if poll_url:
+            for _ in range(10):
+                time.sleep(0.5)
+                poll_resp = requests.get(poll_url, headers=headers, timeout=15)
+                if poll_resp.status_code == 200:
+                    body = poll_resp.json()
+                    if isinstance(body, dict) and body.get("result", {}).get("state") == "SUCCEEDED":
+                        urls = body["result"].get("result_urls", [])
+                        if urls:
+                            dl = requests.get(urls[0], timeout=15)
+                            body = dl.json()
+                        break
+                    if isinstance(body, dict) and "data" in body.get("result", {}):
+                        break
+
     rows: list[dict] = []
     if isinstance(body, dict):
-        if "results" in body and isinstance(body["results"], list):
+        result_obj = body.get("result")
+        if isinstance(result_obj, dict) and isinstance(result_obj.get("data"), list):
+            cols = [
+                c.get("name", f"col_{i}")
+                for i, c in enumerate(result_obj.get("schema", {}).get("columns", []))
+            ]
+            for r in result_obj["data"]:
+                if isinstance(r, list) and cols:
+                    rows.append(dict(zip(cols, r)))
+                elif isinstance(r, dict):
+                    rows.append(r)
+        elif isinstance(body.get("results"), list):
             rows = body["results"]
-        elif "data" in body and isinstance(body["data"], list):
+        elif isinstance(body.get("data"), list):
             rows = body["data"]
-        elif "rows" in body and isinstance(body["rows"], list):
+        elif isinstance(body.get("rows"), list):
             cols = [c.get("name", f"col_{i}") for i, c in enumerate(body.get("columns", []))]
             for r in body["rows"]:
                 if isinstance(r, list) and cols:

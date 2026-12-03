@@ -64,6 +64,12 @@ payguard/
 
 ## Setup & Run Guide
 
+### 0. Clone the Repository
+```bash
+git clone https://github.com/KrishnaG-101/Payguard.git
+cd Payguard
+```
+
 ### 1. Create a Python Virtual Environment & Install Dependencies
 > **Note:** Streamlit requires Python 3.11 or 3.12 (or `protobuf>=5.29.0` on newer Python versions). If you are on Python 3.14 without upgrading protobuf, you can also use the zero-protobuf FastAPI dashboard (`python app.py`).
 
