@@ -20,24 +20,39 @@ Payment processors and merchants face a dual multi-billion-dollar loss problem:
 
 ## Architecture
 
+```mermaid
+flowchart LR
+    P["Python Event Simulator<br/>(producer.py)"] -->|JSON Schema| CP[("customer_profiles<br/>Kafka Topic")]
+    P -->|JSON Schema| TX[("transactions<br/>Kafka Topic")]
+
+    TX -->|"03_ml_anomaly_funnel.sql<br/>ML_DETECT_ANOMALIES (ARIMA)"| ANOM[("tx_anomalies<br/>ML Funnel Output")]
+
+    ANOM --> JOIN{"Stream Enrichment<br/>JOIN on customer_id"}
+    CP --> JOIN
+
+    JOIN -->|"04_streaming_agent_decisions.sql<br/>AI_RUN_AGENT (Claude Haiku 4.5)"| DEC[("fraud_decisions<br/>Triage Actions + Reasoning")]
+
+    TX -.->|Materialized| LT["Confluent Lightning Tables<br/>(AWS us-east-1)"]
+    CP -.->|Materialized| LT
+    ANOM -.->|Materialized| LT
+    DEC -.->|Materialized| LT
+
+    LT -->|"HTTP /query/v1"| UI["Live Ops War Room<br/>(FastAPI / Streamlit)"]
+    LT -->|"Streamhouse RTCE"| MCP["MCP Server<br/>(Natural-Language Ops Q&A)"]
 ```
-[Python Event Simulator (producer.py)]
-   ├──► customer_profiles (Kafka + JSON Schema) ──┐
-   └──► transactions (Kafka + JSON Schema)        │
-            │                                     │
-            ▼ (03_ml_anomaly_funnel.sql)          │
-        tx_anomalies (ML_DETECT_ANOMALIES)        │
-            │                                     │
-            └──────────► JOIN ◄───────────────────┘
-                          │
-                          ▼ (04_streaming_agent_decisions.sql)
-                    fraud_decisions (AI_RUN_AGENT)
-                          │
-            ┌─────────────┴─────────────┐
-            ▼                           ▼
-  Lightning Tables HTTP API     Real-Time Context Engine (MCP)
-  (Streamlit / FastAPI UI)      (Natural-Language Ops Q&A)
-```
+
+### Component Breakdown
+
+| Layer | Resource / File | Role in the Streamhouse Pattern |
+| :--- | :--- | :--- |
+| **Ingestion & Governance** | `producer.py`, `schemas/*.json` | Publishes JSON-Schema-validated payment events and customer LTV profiles to Confluent Cloud Kafka (`Schema Registry`). |
+| **ML Funnel (Cost & Latency Filter)** | `03_ml_anomaly_funnel.sql` | Uses Flink's built-in ARIMA (`ML_DETECT_ANOMALIES`) over `$rowtime` so routine transactions never hit the LLM. |
+| **Streaming Agent (Decisioning)** | `01_create_model.sql`, `02_create_agent.sql`, `04_streaming_agent_decisions.sql` | Enriches flagged anomalies with customer tier, LTV, and prior chargebacks, then invokes `payguard_triage_agent` (`anthropic.claude-haiku-4-5`) via `AI_RUN_AGENT`. |
+| **Operational Serving** | Confluent Lightning Tables + `app.py` / `dashboard.py` | Materializes all 4 Kafka topics into low-latency queryable tables served via `/query/v1` and **Real-Time Context Engine (MCP)**. |
+
+### Deployment Topology
+- **Confluent Cloud (`AWS us-east-1`, Environment `payguard-hackathon`):** Hosts the managed Kafka cluster (`payguard-cluster`), Schema Registry (`4` registered `-value` subjects), Flink Compute Pool (`payguard-flink-pool`) running continuous streaming SQL statements, and `4` Active Lightning Tables.
+- **Local Client Runtime:** Runs `producer.py` (simulated payment stream) and the live dashboard (`app.py` / `dashboard.py`) querying the managed cloud serving endpoints.
 
 ---
 
